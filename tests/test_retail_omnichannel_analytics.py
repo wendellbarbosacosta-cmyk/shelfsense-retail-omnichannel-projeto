@@ -5,16 +5,20 @@ Valida a integridade matemática, regras de negócio de inventário e gôndola,
 funções vetorizadas, consistência estatística e respostas executivas.
 """
 
+import os
 from pathlib import Path
 import sys
 import numpy as np
 import pandas as pd
 import pytest
 
-# Adiciona o diretório raiz ao path para importação
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+# Adiciona o diretório do módulo 09 e a raiz do portfólio ao sys.path
+MODULE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if MODULE_DIR not in sys.path:
+    sys.path.insert(0, MODULE_DIR)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
 
 from pipeline_retail_omnichannel_analytics import (
     RetailConfig,
@@ -43,7 +47,8 @@ def sample_dataset() -> pd.DataFrame:
 @pytest.fixture(scope="module")
 def real_dataset() -> pd.DataFrame:
     """Fixture que carrega o dataset do projeto (500 clusters)."""
-    return load_or_generate_dataset()
+    csv_file = Path(MODULE_DIR) / "dataset_retail_omnichannel_skus.csv"
+    return load_or_generate_dataset(csv_path=csv_file)
 
 
 def test_retail_config_defaults():

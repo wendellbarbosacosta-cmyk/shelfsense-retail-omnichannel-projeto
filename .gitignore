@@ -1,48 +1,46 @@
-# Python
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
 
-# Virtual Environments
+# Virtual environments
 venv/
-env/
-ENV/
 .venv/
+ENV/
+env/
 
 # Testing & Coverage
 .pytest_cache/
 .coverage
 htmlcov/
-.tox/
-.nox/
 
-# IDE & OS
+# IDEs and Editors
 .vscode/
 .idea/
 *.swp
 *.swo
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Environment variables, credentials & raw dumps
+.env
+.env.*
+*.env.local
+*.pem
+*.key
+secrets.json
+credentials.json
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.sqlite
+*.db
+*_temp.csv
+*_raw_dump.csv
+
+# Operating System temporary files
 .DS_Store
 Thumbs.db
-desktop.ini
-
-# Environment variables & secrets
-.env
-*.env
-.secrets*
+*.log

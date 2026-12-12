@@ -1,4 +1,4 @@
-# Data Analytics & Business Intelligence Executive Stack
+# Enterprise Data Analytics & Business Intelligence Stack
 # Python >= 3.10
 pandas>=2.1.0
 numpy>=1.26.0

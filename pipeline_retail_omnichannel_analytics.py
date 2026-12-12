@@ -19,6 +19,8 @@ import sys
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
 import plotly.express as px
@@ -153,18 +155,7 @@ def generate_retail_omnichannel_dataset(
     num_clusters: int = 500,
     seed: int = 42,
 ) -> pd.DataFrame:
-    """Gera base sintética determinística de 500 clusters de SKUs omnichannel.
-
-    Produz 21 variáveis cobrindo formatos regionais, categorias, canais omnichannel,
-    cobertura de estoque, disponibilidade em gôndola (OSA), GMROI e perdas financeiras.
-
-    Args:
-        num_clusters: Quantidade de clusters de SKUs a gerar.
-        seed: Semente do gerador pseudo-aleatório para reprodutibilidade.
-
-    Returns:
-        DataFrame consolidado com todas as features e métricas calculadas.
-    """
+    """Gera base sintética determinística e 100% vetorizada de clusters de SKUs omnichannel."""
     rng = np.random.default_rng(seed)
     formatos: List[str] = [
         "Hipermercados SP",
@@ -182,117 +173,118 @@ def generate_retail_omnichannel_dataset(
     ]
     canais: List[str] = ["Loja Física PDV", "Click & Collect", "Ship-from-Store"]
 
-    rows: List[Dict[str, Any]] = []
-    for idx in range(1, num_clusters + 1):
-        formato = str(rng.choice(formatos, p=[0.28, 0.24, 0.18, 0.16, 0.14]))
-        categoria = str(rng.choice(categorias, p=[0.24, 0.24, 0.22, 0.16, 0.14]))
-        canal = str(rng.choice(canais, p=[0.56, 0.26, 0.18]))
-        lojas = int(rng.integers(10, 34))
-        possui_rfid = bool(rng.random() < (0.44 if canal != "Loja Física PDV" else 0.28))
+    formatos_arr = rng.choice(formatos, size=num_clusters, p=[0.28, 0.24, 0.18, 0.16, 0.14])
+    categorias_arr = rng.choice(categorias, size=num_clusters, p=[0.24, 0.24, 0.22, 0.16, 0.14])
+    canais_arr = rng.choice(canais, size=num_clusters, p=[0.56, 0.26, 0.18])
+    lojas_arr = rng.integers(10, 34, size=num_clusters)
+    possui_rfid = rng.random(num_clusters) < np.where(canais_arr != "Loja Física PDV", 0.44, 0.28)
 
-        if categoria == "Perecíveis & Frios":
-            dias_cobertura = float(
-                rng.choice(
-                    [rng.uniform(1.5, 3.8), rng.uniform(4.2, 15.0), rng.uniform(25.5, 34.0)],
-                    p=[0.30, 0.50, 0.20],
-                )
-            )
-            margem_pct = float(rng.uniform(29.0, 37.0))
-            preco_medio = float(rng.uniform(22.0, 54.0))
-        elif categoria == "Eletro & Bazar":
-            dias_cobertura = float(
-                rng.choice(
-                    [rng.uniform(2.0, 3.9), rng.uniform(8.0, 24.0), rng.uniform(26.5, 54.0)],
-                    p=[0.12, 0.40, 0.48],
-                )
-            )
-            margem_pct = float(rng.uniform(28.0, 39.0))
-            preco_medio = float(rng.uniform(99.0, 269.0))
-        elif categoria == "Higiene & Beleza":
-            dias_cobertura = float(
-                rng.choice(
-                    [rng.uniform(1.8, 3.9), rng.uniform(5.0, 23.0), rng.uniform(25.8, 44.0)],
-                    p=[0.20, 0.56, 0.24],
-                )
-            )
-            margem_pct = float(rng.uniform(28.0, 42.0))
-            preco_medio = float(rng.uniform(25.0, 65.0))
-        elif categoria == "Bebidas & Lácteos":
-            dias_cobertura = float(
-                rng.choice(
-                    [rng.uniform(1.8, 3.9), rng.uniform(5.0, 23.0), rng.uniform(25.8, 44.0)],
-                    p=[0.22, 0.54, 0.24],
-                )
-            )
-            margem_pct = float(rng.uniform(21.0, 32.0))
-            preco_medio = float(rng.uniform(12.0, 31.0))
-        else:  # Mercearia Seca
-            dias_cobertura = float(
-                rng.choice(
-                    [rng.uniform(1.8, 3.9), rng.uniform(5.0, 23.0), rng.uniform(25.8, 44.0)],
-                    p=[0.22, 0.54, 0.24],
-                )
-            )
-            margem_pct = float(rng.uniform(21.0, 35.0))
-            preco_medio = float(rng.uniform(18.0, 42.0))
+    is_perec = categorias_arr == "Perecíveis & Frios"
+    is_eletro = categorias_arr == "Eletro & Bazar"
+    is_higiene = categorias_arr == "Higiene & Beleza"
+    is_bebidas = categorias_arr == "Bebidas & Lácteos"
 
-        base_osa = 86.5 if dias_cobertura < 4.0 else 96.4
-        if possui_rfid:
-            base_osa += 1.5
-        taxa_osa = float(np.clip(base_osa + rng.normal(0.0, 1.8), 76.0, 99.4))
-        taxa_ruptura = round(100.0 - taxa_osa, 1)
-
-        base_quebra = 1.4 + (1.8 if categoria == "Perecíveis & Frios" else 0.0)
-        if dias_cobertura > 25.0:
-            base_quebra += 1.65
-        if possui_rfid:
-            base_quebra *= 0.78
-        quebra_pct = float(np.clip(base_quebra + rng.normal(0.0, 0.35), 0.55, 7.9))
-
-        receita_anual = float(lojas * rng.uniform(55_000.0, 123_000.0))
-        lucro_bruto = receita_anual * (margem_pct / 100.0)
-        cmv_anual = receita_anual - lucro_bruto
-        dias_capital_cadeia = 32.0 + dias_cobertura * 2.6
-        estoque_medio = max(45_000.0, (cmv_anual / 365.0) * dias_capital_cadeia)
-        gmroi = round(lucro_bruto / estoque_medio, 2)
-
-        demanda_potencial = receita_anual / max(0.75, taxa_osa / 100.0)
-        venda_perdida = max(0.0, demanda_potencial - receita_anual)
-        custo_quebra = receita_anual * (quebra_pct / 100.0)
-
-        # NPS Omnichannel: penalizado severamente em ruptura crítica de gôndola
-        if dias_cobertura < 4.0:
-            nps = int(np.clip(round(rng.normal(53.0, 4.5)), 35, 65))
-        else:
-            nps = int(np.clip(round(rng.normal(71.5, 4.5)), 58, 85))
-
-        rows.append(
-            {
-                "sku_cluster_id": f"SKU-{4000 + idx}",
-                "formato_regional": formato,
-                "categoria_produto": categoria,
-                "canal_predominante": canal,
-                "lojas_cluster": lojas,
-                "preco_medio_rs": round(preco_medio, 2),
-                "margem_bruta_pct": round(margem_pct, 1),
-                "receita_anual_rs": round(receita_anual, 2),
-                "estoque_medio_rs": round(estoque_medio, 2),
-                "gmroi": gmroi,
-                "faixa_gmroi": classify_gmroi_tier(gmroi),
-                "dias_cobertura_estoque": round(dias_cobertura, 1),
-                "faixa_cobertura": classify_stock_coverage(dias_cobertura),
-                "taxa_osa_pct": round(taxa_osa, 1),
-                "taxa_ruptura_pct": taxa_ruptura,
-                "quebra_operacional_pct": round(quebra_pct, 2),
-                "possui_rfid_omnichannel": int(possui_rfid),
-                "venda_perdida_ruptura_anual_rs": round(venda_perdida, 2),
-                "custo_quebra_anual_rs": round(custo_quebra, 2),
-                "perda_total_anual_rs": round(venda_perdida + custo_quebra, 2),
-                "nps_omnichannel": nps,
-            }
+    def _sample_tri(lows: Tuple[float, float], mids: Tuple[float, float], highs: Tuple[float, float], probs: List[float]) -> np.ndarray:
+        tier = rng.choice([0, 1, 2], size=num_clusters, p=probs)
+        return np.select(
+            [tier == 0, tier == 1],
+            [
+                rng.uniform(lows[0], lows[1], size=num_clusters),
+                rng.uniform(mids[0], mids[1], size=num_clusters),
+            ],
+            default=rng.uniform(highs[0], highs[1], size=num_clusters),
         )
 
-    return pd.DataFrame(rows)
+    dias_cobertura = np.select(
+        [is_perec, is_eletro, is_higiene, is_bebidas],
+        [
+            _sample_tri((1.5, 3.8), (4.2, 15.0), (25.5, 34.0), [0.30, 0.50, 0.20]),
+            _sample_tri((2.0, 3.9), (8.0, 24.0), (26.5, 54.0), [0.12, 0.40, 0.48]),
+            _sample_tri((1.8, 3.9), (5.0, 23.0), (25.8, 44.0), [0.20, 0.56, 0.24]),
+            _sample_tri((1.8, 3.9), (5.0, 23.0), (25.8, 44.0), [0.22, 0.54, 0.24]),
+        ],
+        default=_sample_tri((1.8, 3.9), (5.0, 23.0), (25.8, 44.0), [0.22, 0.54, 0.24]),
+    )
+
+    margem_pct = np.select(
+        [is_perec, is_eletro, is_higiene, is_bebidas],
+        [
+            rng.uniform(29.0, 37.0, size=num_clusters),
+            rng.uniform(28.0, 39.0, size=num_clusters),
+            rng.uniform(28.0, 42.0, size=num_clusters),
+            rng.uniform(21.0, 32.0, size=num_clusters),
+        ],
+        default=rng.uniform(21.0, 35.0, size=num_clusters),
+    )
+
+    preco_medio = np.select(
+        [is_perec, is_eletro, is_higiene, is_bebidas],
+        [
+            rng.uniform(22.0, 54.0, size=num_clusters),
+            rng.uniform(99.0, 269.0, size=num_clusters),
+            rng.uniform(25.0, 65.0, size=num_clusters),
+            rng.uniform(12.0, 31.0, size=num_clusters),
+        ],
+        default=rng.uniform(18.0, 42.0, size=num_clusters),
+    )
+
+    base_osa = np.where(dias_cobertura < 4.0, 86.5, 96.4) + np.where(possui_rfid, 1.5, 0.0)
+    taxa_osa = np.round(np.clip(base_osa + rng.normal(0.0, 1.8, size=num_clusters), 76.0, 99.4), 1)
+    taxa_ruptura = np.round(100.0 - taxa_osa, 1)
+
+    base_quebra = (
+        1.4
+        + np.where(is_perec, 1.8, 0.0)
+        + np.where(dias_cobertura > 25.0, 1.65, 0.0)
+    )
+    base_quebra = np.where(possui_rfid, base_quebra * 0.78, base_quebra)
+    quebra_pct = np.round(np.clip(base_quebra + rng.normal(0.0, 0.35, size=num_clusters), 0.55, 7.9), 2)
+
+    receita_anual = lojas_arr * rng.uniform(55_000.0, 123_000.0, size=num_clusters)
+    lucro_bruto = receita_anual * (margem_pct / 100.0)
+    cmv_anual = receita_anual - lucro_bruto
+    dias_capital_cadeia = 32.0 + dias_cobertura * 2.6
+    estoque_medio = np.maximum(45_000.0, (cmv_anual / 365.0) * dias_capital_cadeia)
+    gmroi = np.round(lucro_bruto / estoque_medio, 2)
+
+    demanda_potencial = receita_anual / np.maximum(0.75, taxa_osa / 100.0)
+    venda_perdida = np.maximum(0.0, demanda_potencial - receita_anual)
+    custo_quebra = receita_anual * (quebra_pct / 100.0)
+
+    nps = np.where(
+        dias_cobertura < 4.0,
+        np.clip(np.round(rng.normal(53.0, 4.5, size=num_clusters)), 35, 65),
+        np.clip(np.round(rng.normal(71.5, 4.5, size=num_clusters)), 58, 85),
+    ).astype(int)
+
+    df = pd.DataFrame(
+        {
+            "sku_cluster_id": np.array([f"SKU-{4000 + idx}" for idx in range(1, num_clusters + 1)]),
+            "formato_regional": formatos_arr,
+            "categoria_produto": categorias_arr,
+            "canal_predominante": canais_arr,
+            "lojas_cluster": lojas_arr,
+            "preco_medio_rs": np.round(preco_medio, 2),
+            "margem_bruta_pct": np.round(margem_pct, 1),
+            "receita_anual_rs": np.round(receita_anual, 2),
+            "estoque_medio_rs": np.round(estoque_medio, 2),
+            "gmroi": gmroi,
+            "faixa_gmroi": "",
+            "dias_cobertura_estoque": np.round(dias_cobertura, 1),
+            "faixa_cobertura": "",
+            "taxa_osa_pct": taxa_osa,
+            "taxa_ruptura_pct": taxa_ruptura,
+            "quebra_operacional_pct": quebra_pct,
+            "possui_rfid_omnichannel": possui_rfid.astype(int),
+            "venda_perdida_ruptura_anual_rs": np.round(venda_perdida, 2),
+            "custo_quebra_anual_rs": np.round(custo_quebra, 2),
+            "perda_total_anual_rs": np.round(venda_perdida + custo_quebra, 2),
+            "nps_omnichannel": nps,
+        }
+    )
+    df["faixa_gmroi"] = classify_gmroi_tier_vectorized(df["gmroi"])
+    df["faixa_cobertura"] = classify_stock_coverage_vectorized(df["dias_cobertura_estoque"])
+    return df
 
 
 def load_or_generate_dataset(
@@ -310,7 +302,12 @@ def load_or_generate_dataset(
     Returns:
         DataFrame com colunas e classificações vetorizadas validadas.
     """
-    target_path = csv_path or Path("dataset_retail_omnichannel_skus.csv")
+    default_local = Path(__file__).resolve().parent / "dataset_retail_omnichannel_skus.csv"
+    target_path = csv_path or (
+        Path("dataset_retail_omnichannel_skus.csv")
+        if Path("dataset_retail_omnichannel_skus.csv").exists()
+        else default_local
+    )
     if target_path.exists():
         df = pd.read_csv(target_path)
     else:

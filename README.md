@@ -6,6 +6,7 @@
 [![Seaborn](https://img.shields.io/badge/Seaborn-300%20DPI%20Charts-4C72B0?style=for-the-badge)](https://seaborn.pydata.org/)
 [![Plotly](https://img.shields.io/badge/Plotly-Interactive%20HTML-3F4F75?style=for-the-badge&logo=plotly)](https://plotly.com/)
 [![Pytest](https://img.shields.io/badge/Pytest-10%2F10%20Passed%20(100%25)-brightgreen?style=for-the-badge&logo=pytest)](https://docs.pytest.org/)
+[![CI Pipeline](https://github.com/wendellbarbosacosta-cmyk/shelfsense-retail-omnichannel-projeto/actions/workflows/ci.yml/badge.svg)](https://github.com/wendellbarbosacosta-cmyk/shelfsense-retail-omnichannel-projeto/actions)
 [![PEP 8](https://img.shields.io/badge/Code%20Style-PEP%208%20Compliant-success?style=for-the-badge)](https://www.python.org/dev/peps/pep-0008/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -52,7 +53,7 @@ flowchart TD
 
 ### 1. Disponibilidade em Gôndola (OSA) e Taxa de Ruptura
 $$\text{Taxa OSA (\%)} = \left( \frac{\text{Horas SKU Disponível em Gôndola}}{\text{Horas Totais Loja Aberta}} \right) \times 100$$
-$$\text{Taxa de Ruptura (\%)} = 100\% - \text{Taxa OSA (\% punct)}$$
+$$\text{Taxa de Ruptura (\%)} = 100\% - \text{Taxa OSA (\%)}$$
 $$\text{Demanda Potencial (R\$)} = \frac{\text{Receita Realizada (R\$)}}{\max(0.75, \, \text{Taxa OSA} / 100)}$$
 $$\text{Venda Perdida por Ruptura (R\$)} = \max(0.0, \, \text{Demanda Potencial} - \text{Receita Realizada})$$
 
@@ -138,12 +139,13 @@ $$\text{GMROI} = \frac{\text{Lucro Bruto Anual (R\$)}}{\text{Estoque Médio a Cu
 
 Os artefatos visuais são gerados automaticamente na pasta `relatorios_varejo_omnichannel/`:
 
-1. **`01_osa_ruptura_vs_venda_perdida.png` (Seaborn 300 DPI):**
-   - Distribuição de probabilidade e boxplot da taxa de disponibilidade em gôndola (OSA %) confrontando as faixas de DIO. Evidencia a ruptura acentuada na transição abaixo de 4 dias.
-2. **`02_gmroi_cobertura_por_categoria.png` (Seaborn 300 DPI):**
-   - Comparativo setorial do GMROI entre lojas equipadas com portais RFID vs. processos manuais. Demonstra a blindagem de margem gerada pela acurácia de inventário.
-3. **`painel_varejo_omnichannel.html` (Plotly Interativo Dark Theme):**
-   - Painel multidimensional cruzando *Dias de Cobertura × GMROI × Perda Total em R$*, com *hover* interativo por ID de cluster, formato regional e NPS.
+### 1. Disponibilidade em Gôndola (OSA %) vs. Faixa de Cobertura de Estoque
+![OSA Ruptura vs Venda Perdida](./relatorios_varejo_omnichannel/01_osa_ruptura_vs_venda_perdida.png)
+
+### 2. Retorno sobre Inventário (GMROI) por Categoria & Tecnologia RFID
+![GMROI Cobertura por Categoria](./relatorios_varejo_omnichannel/02_gmroi_cobertura_por_categoria.png)
+
+* **`painel_varejo_omnichannel.html` (Plotly Interativo Dark Theme):** [`relatorios_varejo_omnichannel/painel_varejo_omnichannel.html`](./relatorios_varejo_omnichannel/painel_varejo_omnichannel.html) — painel multidimensional cruzando *Dias de Cobertura × GMROI × Perda Total em R$*.
 
 ---
 
@@ -221,4 +223,9 @@ python pipeline_retail_omnichannel_analytics.py
 - Projeto: *ShelfSense Retail Omnichannel Analytics*
 
 ---
+
+## 📅 Auditoria e Certificação Técnica
+- **Data da Auditoria e Validação:** 12/12/2026
+- **Status da Validação:** 10/10 testes unitários aprovados (Pytest), pipeline 100% vetorizado em Pandas/NumPy, gráficos 300 DPI e CI/CD ativo via GitHub Actions.
+
 *Distribuído sob licença MIT. Consulte `LICENSE` para mais informações.*
