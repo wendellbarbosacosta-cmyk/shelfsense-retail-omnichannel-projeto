@@ -216,12 +216,11 @@ python pipeline_retail_omnichannel_analytics.py
 
 ---
 
-## 👤 Autor e Contato
+## Autor
 
-**Wendell Barbosa Costa**
-- Perfil GitHub: [@wendellbarbosacosta-cmyk](https://github.com/wendellbarbosacosta-cmyk)
-- Projeto: *ShelfSense Retail Omnichannel Analytics*
-
+**Wendell Barbosa Costa**  
+Data Analyst  
+GitHub: [@wendellbarbosacosta-cmyk](https://github.com/wendellbarbosacosta-cmyk)
 ---
 
 ## 📅 Auditoria e Certificação Técnica
